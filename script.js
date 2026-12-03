@@ -1,4 +1,5 @@
 const form = document.getElementById('signup-form');
+const cpfInput = document.getElementById('cpf');
 const telefoneInput = document.getElementById('telefone');
 
 function mostrarErro(input, mensagem) {
@@ -23,6 +24,73 @@ function limparErro(input) {
   }
 }
 
+function formatarCPF(valor) {
+  const numeros = valor.replace(/\D/g, '').slice(0, 11);
+
+  if (numeros.length <= 3) return numeros;
+  if (numeros.length <= 6) return `${numeros.slice(0, 3)}.${numeros.slice(3)}`;
+  if (numeros.length <= 9) {
+    return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6)}`;
+  }
+
+  return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6, 9)}-${numeros.slice(9)}`;
+}
+
+function validarDigitosCPF(cpf) {
+  
+  if (/^(\d)\1{10}$/.test(cpf)) {
+    return false;
+  }
+
+  let soma = 0;
+  for (let i = 0; i < 9; i++) {
+    soma += Number(cpf[i]) * (10 - i);
+  }
+  let primeiroDigito = (soma * 10) % 11;
+  if (primeiroDigito === 10) primeiroDigito = 0;
+
+  if (primeiroDigito !== Number(cpf[9])) {
+    return false;
+  }
+
+  soma = 0;
+  for (let i = 0; i < 10; i++) {
+    soma += Number(cpf[i]) * (11 - i);
+  }
+  let segundoDigito = (soma * 10) % 11;
+  if (segundoDigito === 10) segundoDigito = 0;
+
+  return segundoDigito === Number(cpf[10]);
+}
+
+function validarCPF() {
+  const valor = cpfInput.value.trim();
+
+  if (valor === '') {
+    mostrarErro(cpfInput, 'O CPF é obrigatório.');
+    return false;
+  }
+
+  if (/[a-zA-Z]/.test(valor)) {
+    mostrarErro(cpfInput, 'O CPF não pode conter letras.');
+    return false;
+  }
+
+  const apenasNumeros = valor.replace(/\D/g, '');
+
+  if (apenasNumeros.length !== 11) {
+    mostrarErro(cpfInput, 'Informe um CPF completo com 11 dígitos.');
+    return false;
+  }
+
+  if (!validarDigitosCPF(apenasNumeros)) {
+    mostrarErro(cpfInput, 'Informe um CPF válido.');
+    return false;
+  }
+
+  limparErro(cpfInput);
+  return true;
+}
 function formatarTelefone(valor) {
   const numeros = valor.replace(/\D/g, '').slice(0, 11);
 
@@ -63,6 +131,16 @@ function validarTelefone() {
   return true;
 }
 
+cpfInput.addEventListener('input', () => {
+  cpfInput.value = formatarCPF(cpfInput.value);
+
+  if (cpfInput.classList.contains('is-invalid')) {
+    validarCPF();
+  }
+});
+
+cpfInput.addEventListener('blur', validarCPF);
+
 telefoneInput.addEventListener('input', () => {
   telefoneInput.value = formatarTelefone(telefoneInput.value);
 
@@ -76,14 +154,26 @@ telefoneInput.addEventListener('blur', validarTelefone);
 form.addEventListener('submit', (event) => {
   event.preventDefault();
 
-  if (!validarTelefone()) {
+  const cpfValido = validarCPF();
+  const telefoneValido = validarTelefone();
+
+  if (!cpfValido) {
+    cpfInput.focus();
+    return;
+  }
+
+  if (!telefoneValido) {
     telefoneInput.focus();
     return;
   }
 
-  console.log('Telefone válido:', telefoneInput.value);
+  console.log('Dados válidos:', {
+    cpf: cpfInput.value,
+    telefone: telefoneInput.value,
+  });
 });
 
 form.addEventListener('reset', () => {
+  limparErro(cpfInput);
   limparErro(telefoneInput);
 });
